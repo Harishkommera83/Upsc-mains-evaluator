@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UPSC AI Agent — Mains Evaluator &amp; Study Coach</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="UPSC AI Agent" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M20 33l8 8 16-18' fill='none' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .spinner {
+      border: 2.5px solid #e2e8f0;
+      border-top-color: #4f46e5;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <div class="max-w-4xl mx-auto px-4 py-5 sm:px-6 sm:py-7">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800">
+            UPSC AI Agent
+          </span>
+          <span id="apiStatusBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+            API Key Needed
+          </span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-1">
+          Mains Evaluator &amp; Study Agent
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Gemini API Key
+        </button>
+        <button id="btnDemoEval" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100">
+          Try Sample
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-1.5 bg-slate-200/70 p-1 rounded-xl mb-5 w-full sm:w-fit">
+      <button type="button" data-tab="evaluator" class="tab-btn active flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+        Mains Evaluator
+      </button>
+      <button type="button" data-tab="quiz" class="tab-btn flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 transition">
+        Topic Quiz &amp; Notes
+      </button>
+      <button type="button" data-tab="history" class="tab-btn flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 transition">
+        Saved History
+      </button>
+      <button type="button" data-tab="toppers" class="tab-btn flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 transition">
+        Topper Benchmarks
+      </button>
+    </nav>
+
+    <!-- TAB 1: MAINS ANSWER EVALUATOR -->
+    <main id="tab-evaluator" class="space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="evalPaper" class="block text-xs font-semibold text-slate-600 mb-1">Paper</label>
+            <select id="evalPaper" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="GS Paper I">GS Paper I (History, Society, Geography)</option>
+              <option value="GS Paper II">GS Paper II (Polity, Governance, IR)</option>
+              <option value="GS Paper III">GS Paper III (Economy, Env, Sci-Tech, Security)</option>
+              <option value="GS Paper IV">GS Paper IV (Ethics, Integrity, Aptitude)</option>
+              <option value="Optional">Optional Paper</option>
+              <option value="Essay">Essay Paper</option>
+            </select>
+          </div>
+          <div>
+            <label for="evalMarks" class="block text-xs font-semibold text-slate-600 mb-1">Marks &amp; Word Limit</label>
+            <select id="evalMarks" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="10 marks (150 words)">10 Marks · 150 Words</option>
+              <option value="15 marks (250 words)">15 Marks · 250 Words</option>
+              <option value="20 marks (300 words)">20 Marks · 300 Words</option>
+              <option value="125 marks (1000-1200 words)">Essay · 125 Marks</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="evalQuestion" class="block text-xs font-semibold text-slate-600 mb-1">Mains Question</label>
+          <textarea id="evalQuestion" rows="2" placeholder="Paste the UPSC Mains question here..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="evalAnswer" class="block text-xs font-semibold text-slate-600">Your Answer (text or photo)</label>
+            <span id="wordCountBadge" class="text-xs text-slate-400">0 words</span>
+          </div>
+          <textarea id="evalAnswer" rows="6" placeholder="Type or paste your answer here, or upload a photo of your handwritten sheet below..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="space-y-2.5 pt-1">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <label for="evalImageInput" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3l-2-2H10L8 7H5a2 2 0 00-2 2z"/><circle cx="12" cy="13" r="3"/></svg>
+                Upload Answer Pages (Multi-Page)
+              </label>
+              <input id="evalImageInput" type="file" accept="image/*" multiple class="hidden" />
+              <span id="imageNameLabel" class="text-xs text-slate-500">No pages attached</span>
+              <button id="btnClearImage" type="button" class="hidden text-xs font-medium text-rose-600 hover:underline">Clear all</button>
+            </div>
+
+            <button id="btnEvaluate" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm disabled:opacity-50">
+              <span>Evaluate Answer</span>
+            </button>
+          </div>
+          <div id="attachedPagesList" class="hidden flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Evaluation Output Card -->
+      <div id="evalResultCard" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <div class="text-xs font-semibold uppercase text-slate-400">Examiner Verdict</div>
+            <h2 id="resPaperTitle" class="text-base font-bold text-slate-900">Evaluation Report</h2>
+          </div>
+          <div class="px-3.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 font-bold text-base" id="resScoreBadge">
+            — / 10
+          </div>
+        </div>
+
+        <div id="resBody" class="space-y-3 text-sm text-slate-700 leading-relaxed"></div>
+      </div>
+    </main>
+
+    <!-- TAB 2: TOPIC QUIZ & NOTES -->
+    <section id="tab-quiz" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div>
+          <label for="topicInput" class="block text-xs font-semibold text-slate-600 mb-1">UPSC Topic or Current Affairs Theme</label>
+          <input id="topicInput" type="text" placeholder="E.g., Anti-Defection Law, Monetary Policy Committee, Indus Valley..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnGenQuiz" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">
+            Generate 5 Prelims MCQs
+          </button>
+          <button id="btnGenNotes" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800">
+            Generate Mains 1-Pager
+          </button>
+        </div>
+      </div>
+
+      <div id="topicOutputCard" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+          <h2 id="topicOutputTitle" class="text-base font-bold text-slate-900">Agent Output</h2>
+          <span id="quizScorePill" class="hidden px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Score: 0.0</span>
+        </div>
+        <div id="topicOutputBody" class="space-y-4 text-sm text-slate-700"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SAVED HISTORY -->
+    <section id="tab-history" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Evaluated Answers Log</h2>
+            <p class="text-xs text-slate-500">All evaluations saved locally in your browser.</p>
+          </div>
+          <button id="btnExportHistory" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
+            Export JSON
+          </button>
+        </div>
+        <div id="historyList" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: TOPPER BENCHMARKS -->
+    <section id="tab-toppers" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">UPSC Topper Answer-Copy Benchmarks (Built into Agent)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">The evaluator grades your answers against these verified patterns from UPSC CSE topper scripts.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="font-bold text-slate-900">1. Opening Move (25–30 Words)</div>
+            <p class="text-slate-600">Define the core term, cite a constitutional Article/data point, or state your thesis immediately instead of generic warm-up prose.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="font-bold text-slate-900">2. Body Architecture &amp; Visuals</div>
+            <p class="text-slate-600">Use clear sub-headings across 3–4 dimensions, underline/box keywords, and add 1 purposeful diagram, map, or table per answer.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-1">
+            <div class="font-bold text-indigo-900">GS I &amp; GS II Value Additions</div>
+            <p class="text-slate-700"><strong>GS I:</strong> Maps, timelines, historical/social links.<br/><strong>GS II:</strong> Articles, SC judgments, 2nd ARC, Sarkaria/Punchhi, Law Commission.</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100 space-y-1">
+            <div class="font-bold text-indigo-900">GS III &amp; GS IV Value Additions</div>
+            <p class="text-slate-700"><strong>GS III:</strong> Budget/Census/Economic Survey data, cause-effect flowcharts.<br/><strong>GS IV:</strong> Ethical thinkers, stakeholder matrix, real administrator examples (e.g., RTI, 2nd ARC).</p>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100">
+          <div class="text-xs font-bold uppercase text-slate-500 mb-2">Official Topper Copy Libraries</div>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <a href="https://visionias.in/resources/toppers-answer-copy/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-indigo-700 font-semibold hover:bg-indigo-50">Vision IAS Copies</a>
+            <a href="https://forumias.com/blog/testimonials/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-indigo-700 font-semibold hover:bg-indigo-50">ForumIAS MGP Copies</a>
+            <a href="https://www.unlockias.in/upsc-toppers-answer-copy" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-indigo-700 font-semibold hover:bg-indigo-50">UnlockIAS (640+ PDFs)</a>
+            <a href="https://www.unlockias.in/upsc-toppers-answer-copy/examples-toppers-use" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-indigo-700 font-semibold hover:bg-indigo-50">Most-Cited Topper Examples</a>
+            <a href="https://vajiramandravi.com/upsc-ias-toppers-copy-and-answer-sheets/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-indigo-700 font-semibold hover:bg-indigo-50">Vajiram &amp; Ravi Copies</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Connect Your Gemini API Key</h3>
+        <button id="btnCloseSettings" type="button" class="text-slate-400 hover:text-slate-600 text-lg font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Get a free API key from <strong>Google AI Studio</strong> (<code>aistudio.google.com</code>) and paste it below. Your key is stored only in this browser and sent directly to Google's Gemini API.
+      </p>
+      <div>
+        <label for="apiKeyInput" class="block text-xs font-semibold text-slate-600 mb-1">Gemini API Key</label>
+        <input id="apiKeyInput" type="password" placeholder="AIza..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btnRemoveKey" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50">
+          Clear Key
+        </button>
+        <button id="btnSaveKey" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700">
+          Save Key
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <script>
+    const KEY_STORAGE = 'upsc_agent_gemini_key_v1';
+    const HISTORY_STORAGE = 'upsc_agent_eval_history_v1';
+    const GEMINI_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+
+    let apiKey = '';
+    let evalHistory = [];
+    let attachedImages = []; // Array of { id, mimeType, base64, name }
+    let activeQuiz = [];
+    let quizAnswers = {};
+
+    function loadState() {
+      try {
+        apiKey = localStorage.getItem(KEY_STORAGE) || '';
+        const rawHist = localStorage.getItem(HISTORY_STORAGE);
+        if (rawHist) {
+          const parsed = JSON.parse(rawHist);
+          if (Array.isArray(parsed)) evalHistory = parsed;
+        }
+      } catch (e) {
+        // Fallback in-memory
+      }
+      updateApiBadge();
+      renderHistory();
+    }
+
+    function saveHistory() {
+      try {
+        localStorage.setItem(HISTORY_STORAGE, JSON.stringify(evalHistory));
+      } catch (e) {}
+    }
+
+    function updateApiBadge() {
+      const badge = document.getElementById('apiStatusBadge');
+      if (apiKey.trim()) {
+        badge.textContent = 'Agent Ready';
+        badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+      } else {
+        badge.textContent = 'API Key Needed';
+        badge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800';
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        const active = b.getAttribute('data-tab') === name;
+        b.classList.toggle('active', active);
+        b.classList.toggle('text-slate-700', !active);
+      });
+      document.getElementById('tab-evaluator').classList.toggle('hidden', name !== 'evaluator');
+      document.getElementById('tab-quiz').classList.toggle('hidden', name !== 'quiz');
+      document.getElementById('tab-history').classList.toggle('hidden', name !== 'history');
+      document.getElementById('tab-toppers').classList.toggle('hidden', name !== 'toppers');
+      if (name === 'history') renderHistory();
+    }
+
+    async function callGemini(parts, jsonMode = false) {
+      if (!apiKey.trim()) {
+        document.getElementById('settingsModal').classList.remove('hidden');
+        throw new Error('Please add your Gemini API key first (or click "Try Sample" to preview).');
+      }
+      const body = {
+        contents: [{ role: 'user', parts }]
+      };
+      if (jsonMode) {
+        body.generationConfig = { responseMimeType: 'application/json' };
+      }
+      const res = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey.trim())}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error((data.error && data.error.message) || 'Gemini API request failed.');
+      }
+      const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('No response returned from Gemini.');
+      return text;
+    }
+
+    function renderEvaluationResult(report) {
+      const card = document.getElementById('evalResultCard');
+      card.classList.remove('hidden');
+      document.getElementById('resPaperTitle').textContent = `${report.paper} · ${report.marks}`;
+      document.getElementById('resScoreBadge').textContent = report.score;
+
+      const listHtml = (items) =>
+        `<ul class="list-disc pl-5 space-y-1">${(items || []).map((i) => `<li>${escapeHtml(i)}</li>`).join('')}</ul>`;
+
+      document.getElementById('resBody').innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="text-xs font-bold text-slate-500 uppercase mb-1">Structure &amp; Relevance</div>
+          <p>${escapeHtml(report.structureFeedback || '')}</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-100">
+            <div class="text-xs font-bold text-emerald-800 uppercase mb-1">Strengths</div>
+            ${listHtml(report.strengths)}
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-100">
+            <div class="text-xs font-bold text-amber-800 uppercase mb-1">Missing Dimensions / Gaps</div>
+            ${listHtml(report.gaps)}
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-indigo-50/60 border border-indigo-100">
+          <div class="text-xs font-bold text-indigo-900 uppercase mb-1">Value Additions (Articles, Data, Committees, Examples)</div>
+          ${listHtml(report.valueAdditions)}
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="text-xs font-bold text-slate-600 uppercase mb-1">Model Intro &amp; Way Forward</div>
+          <p>${escapeHtml(report.modelFramework || '')}</p>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function handleEvaluate() {
+      const paper = document.getElementById('evalPaper').value;
+      const marks = document.getElementById('evalMarks').value;
+      const question = document.getElementById('evalQuestion').value.trim();
+      const answer = document.getElementById('evalAnswer').value.trim();
+
+      if (!question) {
+        showToast('Please enter the Mains question.');
+        return;
+      }
+      if (!answer && attachedImages.length === 0) {
+        showToast('Please type your answer or attach answer pages.');
+        return;
+      }
+
+      const btn = document.getElementById('btnEvaluate');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span><span>Evaluating...</span>';
+
+      try {
+        const prompt = `You are a strict UPSC Civil Services Mains examiner calibrated on top-ranker UPSC CSE answer copies (AIR 1–10 scripts from Vision IAS, ForumIAS, and UnlockIAS analyses).
+Evaluate using these exact topper benchmarks:
+1. Opening Move: Did the candidate define the core term, cite a key Article/data point, or answer the demand within the first 25–30 words?
+2. Body Architecture: Are there clear sub-headings across 3–4 distinct dimensions, directive-word adherence, and keyword highlighting?
+3. Presentation & Visuals: Did the candidate use a purposeful diagram, map, flowchart, or comparison table where helpful?
+4. Paper-Specific Value Addition:
+   - GS I: Historical/social/geographical linkages, timelines, India/world maps.
+   - GS II: Constitutional Articles, SC judgments, committees (2nd ARC, Sarkaria, Punchhi, Law Commission).
+   - GS III: Cause-effect flow, feasible solutions, Budget/Census/Economic Survey micro-data.
+   - GS IV: Ethical thinkers, stakeholder analysis, real governance/administrator examples (e.g., RTI, 2nd ARC, DBT).
+5. Conclusion: Forward-looking, balanced, and tied to constitutional/SDG/governance goals.
+
+Evaluate the candidate's answer for ${paper} (${marks}).
+Question: ${question}
+${answer ? `Candidate Answer:\n${answer}` : `Candidate Answer is in the attached ${attachedImages.length} handwritten page(s), provided in order (Page 1 to Page ${attachedImages.length}). Transcribe and evaluate all pages together carefully.`}${answer && attachedImages.length ? `\n\nAlso inspect the attached ${attachedImages.length} handwritten page(s) in order.` : ''}
+
+Return ONLY valid JSON with this exact schema:
+{
+  "score": "e.g. 5.5 / 10",
+  "structureFeedback": "2-3 sentences on intro, body flow, directive word adherence, and conclusion",
+  "strengths": ["point 1", "point 2"],
+  "gaps": ["missing dimension 1", "missing dimension 2"],
+  "valueAdditions": ["specific Article/Act/Committee/Data/Example to add 1", "point 2"],
+  "modelFramework": "Crisp sample 2-line intro and 2-line way forward"
+}`;
+
+        const parts = [{ text: prompt }];
+        attachedImages.forEach((img, idx) => {
+          parts.push({ text: `[Answer Page ${idx + 1}]` });
+          parts.push({
+            inlineData: { mimeType: img.mimeType, data: img.base64 }
+          });
+        });
+
+        const raw = await callGemini(parts, true);
+        const parsed = JSON.parse(raw);
+        const record = {
+          id: Date.now(),
+          date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
+          paper,
+          marks,
+          question,
+          ...parsed
+        };
+        evalHistory.unshift(record);
+        saveHistory();
+        renderEvaluationResult(record);
+        showToast('Evaluation complete and saved to history.');
+      } catch (err) {
+        showToast(err.message || 'Evaluation failed.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Evaluate Answer</span>';
+      }
+    }
+
+    function runSampleEvaluation() {
+      document.getElementById('evalPaper').value = 'GS Paper II';
+      document.getElementById('evalMarks').value = '10 marks (150 words)';
+      document.getElementById('evalQuestion').value = 'Examine the role of the Finance Commission in strengthening cooperative federalism in India.';
+      document.getElementById('evalAnswer').value = 'The Finance Commission under Article 280 recommends vertical and horizontal devolution of taxes between the Centre and States. Over recent cycles, higher devolution of 41% under the 15th Finance Commission has empowered state autonomy, though rising cesses and surcharges reduce the divisible pool.';
+
+      const sample = {
+        paper: 'GS Paper II',
+        marks: '10 marks (150 words)',
+        score: '6.0 / 10 (Sample)',
+        structureFeedback: 'Good constitutional opening with Article 280 and accurate mention of 41% devolution. Needs a clearer multi-dimensional body (horizontal equity criteria, local body grants) and a forward-looking conclusion.',
+        strengths: [
+          'Correct constitutional citation (Article 280) and 15th FC vertical devolution figure (41%).',
+          'Identified the key fiscal friction point regarding cesses and surcharges.'
+        ],
+        gaps: [
+          'Missed horizontal devolution criteria (income distance, demographic performance, forest & ecology).',
+          'Did not mention Article 280(3)(bb)/(c) grants to Panchayats and Municipalities.'
+        ],
+        valueAdditions: [
+          'Cite 16th Finance Commission (headed by Dr. Arvind Panagariya) terms of reference.',
+          'Add GST Council vs. Finance Commission coordination as a way forward.'
+        ],
+        modelFramework: 'Intro: Constituted quinquennially under Article 280, the Finance Commission acts as the constitutional balancer of India’s asymmetric fiscal federalism. Way Forward: Rationalizing centrally sponsored schemes and capping non-shareable cesses will deepen true cooperative federalism.'
+      };
+      renderEvaluationResult(sample);
+      showToast('Loaded sample evaluation preview.');
+    }
+
+    async function handleGenerateQuiz() {
+      const topic = document.getElementById('topicInput').value.trim();
+      if (!topic) {
+        showToast('Enter a UPSC topic first.');
+        return;
+      }
+      const btn = document.getElementById('btnGenQuiz');
+      btn.disabled = true;
+      btn.textContent = 'Generating MCQs...';
+
+      try {
+        const prompt = `Create 5 UPSC CSE Prelims-level MCQs on "${topic}". Use UPSC patterns (multi-statement, Statement-I/II, or pair elimination).
+Return ONLY valid JSON array of 5 objects:
+[
+  {
+    "q": "Question text",
+    "options": ["A. ...", "B. ...", "C. ...", "D. ..."],
+    "answerIndex": 0,
+    "explanation": "Concise factual explanation"
+  }
+]`;
+        const raw = await callGemini([{ text: prompt }], true);
+        activeQuiz = JSON.parse(raw);
+        quizAnswers = {};
+        renderQuiz(topic);
+      } catch (err) {
+        showToast(err.message || 'Could not generate quiz.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate 5 Prelims MCQs';
+      }
+    }
+
+    function renderQuiz(topic) {
+      const card = document.getElementById('topicOutputCard');
+      card.classList.remove('hidden');
+      document.getElementById('topicOutputTitle').textContent = `Prelims Quiz: ${topic}`;
+      const scorePill = document.getElementById('quizScorePill');
+      scorePill.classList.remove('hidden');
+      updateQuizScore();
+
+      const body = document.getElementById('topicOutputBody');
+      body.innerHTML = '';
+
+      activeQuiz.forEach((item, idx) => {
+        const box = document.createElement('div');
+        box.className = 'p-3.5 rounded-xl border border-slate-200 space-y-2';
+        box.innerHTML = `<div class="font-semibold text-slate-900">Q${idx + 1}. ${escapeHtml(item.q)}</div>`;
+
+        const optsWrap = document.createElement('div');
+        optsWrap.className = 'space-y-1.5';
+
+        item.options.forEach((opt, optIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left px-3 py-2 rounded-lg border border-slate-200 text-xs sm:text-sm hover:bg-slate-50 transition';
+          btn.textContent = opt;
+          btn.addEventListener('click', () => {
+            if (quizAnswers[idx] !== undefined) return;
+            quizAnswers[idx] = optIdx;
+            const buttons = optsWrap.querySelectorAll('button');
+            buttons.forEach((b, i) => {
+              b.disabled = true;
+              if (i === item.answerIndex) {
+                b.className = 'w-full text-left px-3 py-2 rounded-lg border border-emerald-400 bg-emerald-50 text-emerald-900 font-semibold text-xs sm:text-sm';
+              } else if (i === optIdx) {
+                b.className = 'w-full text-left px-3 py-2 rounded-lg border border-rose-400 bg-rose-50 text-rose-900 text-xs sm:text-sm';
+              }
+            });
+            expDiv.classList.remove('hidden');
+            updateQuizScore();
+          });
+          optsWrap.appendChild(btn);
+        });
+
+        const expDiv = document.createElement('div');
+        expDiv.className = 'hidden text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg';
+        expDiv.textContent = item.explanation;
+
+        box.appendChild(optsWrap);
+        box.appendChild(expDiv);
+        body.appendChild(box);
+      });
+    }
+
+    function updateQuizScore() {
+      let score = 0;
+      Object.keys(quizAnswers).forEach((k) => {
+        const idx = Number(k);
+        if (quizAnswers[idx] === activeQuiz[idx].answerIndex) score += 2;
+        else score -= 0.66;
+      });
+      document.getElementById('quizScorePill').textContent = `Score: ${score.toFixed(2)}`;
+    }
+
+    async function handleGenerateNotes() {
+      const topic = document.getElementById('topicInput').value.trim();
+      if (!topic) {
+        showToast('Enter a UPSC topic first.');
+        return;
+      }
+      const btn = document.getElementById('btnGenNotes');
+      btn.disabled = true;
+      btn.textContent = 'Writing Notes...';
+
+      try {
+        const prompt = `Create a crisp UPSC Mains 1-page revision note on "${topic}".
+Return ONLY valid JSON:
+{
+  "definition": "2-line UPSC-ready intro/context",
+  "staticLinkages": ["Constitutional Article / Act / Committee 1", "Linkage 2"],
+  "keyDimensions": ["Dimension 1", "Dimension 2", "Dimension 3"],
+  "challenges": ["Challenge 1", "Challenge 2"],
+  "wayForward": ["Actionable point 1", "Actionable point 2"]
+}`;
+        const raw = await callGemini([{ text: prompt }], true);
+        const notes = JSON.parse(raw);
+
+        const card = document.getElementById('topicOutputCard');
+        card.classList.remove('hidden');
+        document.getElementById('topicOutputTitle').textContent = `Mains Revision Note: ${topic}`;
+        document.getElementById('quizScorePill').classList.add('hidden');
+
+        const mkList = (arr) => `<ul class="list-disc pl-5 space-y-1">${(arr || []).map((x) => `<li>${escapeHtml(x)}</li>`).join('')}</ul>`;
+        document.getElementById('topicOutputBody').innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100"><strong>Context / Intro:</strong> ${escapeHtml(notes.definition || '')}</div>
+          <div><div class="text-xs font-bold uppercase text-indigo-700 mb-1">Static &amp; Constitutional Linkages</div>${mkList(notes.staticLinkages)}</div>
+          <div><div class="text-xs font-bold uppercase text-slate-600 mb-1">Key Mains Dimensions</div>${mkList(notes.keyDimensions)}</div>
+          <div><div class="text-xs font-bold uppercase text-amber-700 mb-1">Challenges</div>${mkList(notes.challenges)}</div>
+          <div><div class="text-xs font-bold uppercase text-emerald-700 mb-1">Way Forward</div>${mkList(notes.wayForward)}</div>
+        `;
+      } catch (err) {
+        showToast(err.message || 'Could not generate notes.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Generate Mains 1-Pager';
+      }
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      if (!evalHistory.length) {
+        list.innerHTML = '<div class="text-xs text-slate-500 py-6 text-center">No evaluated answers saved yet. Evaluate an answer to record it here.</div>';
+        return;
+      }
+      list.innerHTML = '';
+      evalHistory.forEach((item) => {
+        const div = document.createElement('div');
+        div.className = 'p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer flex items-start justify-between gap-3';
+        div.innerHTML = `
+          <div class="min-w-0">
+            <div class="text-xs text-slate-400 font-medium">${escapeHtml(item.date)} · ${escapeHtml(item.paper)}</div>
+            <div class="text-sm font-semibold text-slate-900 mt-0.5 line-clamp-2">${escapeHtml(item.question)}</div>
+          </div>
+          <span class="shrink-0 px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">${escapeHtml(item.score)}</span>
+        `;
+        div.addEventListener('click', () => {
+          switchTab('evaluator');
+          renderEvaluationResult(item);
+        });
+        list.appendChild(div);
+      });
+    }
+
+    // Event bindings
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.addEventListener('click', () => switchTab(b.getAttribute('data-tab')));
+    });
+
+    document.getElementById('evalAnswer').addEventListener('input', (e) => {
+      const words = e.target.value.trim() ? e.target.value.trim().split(/\s+/).length : 0;
+      document.getElementById('wordCountBadge').textContent = `${words} words`;
+    });
+
+    function renderAttachedPages() {
+      const label = document.getElementById('imageNameLabel');
+      const clearBtn = document.getElementById('btnClearImage');
+      const listEl = document.getElementById('attachedPagesList');
+
+      if (attachedImages.length === 0) {
+        label.textContent = 'No pages attached';
+        clearBtn.classList.add('hidden');
+        listEl.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      label.textContent = `${attachedImages.length} ${attachedImages.length === 1 ? 'page' : 'pages'} attached`;
+      clearBtn.classList.remove('hidden');
+      listEl.classList.remove('hidden');
+      listEl.innerHTML = '';
+
+      attachedImages.forEach((img, idx) => {
+        const chip = document.createElement('div');
+        chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-xs text-indigo-900';
+        chip.innerHTML = `<span class="font-semibold">Page ${idx + 1}:</span> <span class="truncate max-w-[120px]">${escapeHtml(img.name)}</span>`;
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'ml-1 text-indigo-600 hover:text-rose-600 font-bold';
+        rm.textContent = '×';
+        rm.addEventListener('click', () => {
+          attachedImages = attachedImages.filter((x) => x.id !== img.id);
+          renderAttachedPages();
+        });
+        chip.appendChild(rm);
+        listEl.appendChild(chip);
+      });
+    }
+
+    document.getElementById('evalImageInput').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      files.forEach((file) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result);
+          const comma = result.indexOf(',');
+          attachedImages.push({
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            mimeType: file.type || 'image/jpeg',
+            base64: result.slice(comma + 1),
+            name: file.name
+          });
+          renderAttachedPages();
+        };
+        reader.readAsDataURL(file);
+      });
+      e.target.value = '';
+    });
+
+    document.getElementById('btnClearImage').addEventListener('click', () => {
+      attachedImages = [];
+      document.getElementById('evalImageInput').value = '';
+      renderAttachedPages();
+    });
+
+    document.getElementById('btnEvaluate').addEventListener('click', handleEvaluate);
+    document.getElementById('btnDemoEval').addEventListener('click', runSampleEvaluation);
+    document.getElementById('btnGenQuiz').addEventListener('click', handleGenerateQuiz);
+    document.getElementById('btnGenNotes').addEventListener('click', handleGenerateNotes);
+
+    document.getElementById('btnOpenSettings').addEventListener('click', () => {
+      document.getElementById('apiKeyInput').value = apiKey;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    });
+    document.getElementById('btnCloseSettings').addEventListener('click', () => {
+      document.getElementById('settingsModal').classList.add('hidden');
+    });
+    document.getElementById('btnSaveKey').addEventListener('click', () => {
+      apiKey = document.getElementById('apiKeyInput').value.trim();
+      try { localStorage.setItem(KEY_STORAGE, apiKey); } catch (e) {}
+      updateApiBadge();
+      document.getElementById('settingsModal').classList.add('hidden');
+      showToast('Gemini API key saved locally.');
+    });
+    document.getElementById('btnRemoveKey').addEventListener('click', () => {
+      apiKey = '';
+      document.getElementById('apiKeyInput').value = '';
+      try { localStorage.removeItem(KEY_STORAGE); } catch (e) {}
+      updateApiBadge();
+      document.getElementById('settingsModal').classList.add('hidden');
+      showToast('API key cleared.');
+    });
+
+    document.getElementById('btnExportHistory').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(evalHistory, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'upsc_mains_evaluations.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    loadState();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
